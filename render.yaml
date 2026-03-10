@@ -1,0 +1,33 @@
+# render.yaml — Blueprint for Render deployment
+# https://render.com/docs/blueprint-spec
+
+services:
+  - type: web
+    name: arrival-notifier-api
+    runtime: node
+    region: oregon
+    plan: free
+    rootDir: backend
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: MONGODB_URI
+        sync: false          # set manually in Render dashboard
+      - key: TWILIO_ACCOUNT_SID
+        sync: false
+      - key: TWILIO_AUTH_TOKEN
+        sync: false
+      - key: TWILIO_WHATSAPP_NUMBER
+        sync: false
+      - key: FRIEND_WHATSAPP_NUMBER
+        sync: false
+      - key: FRIEND_HOME_LAT
+        sync: false
+      - key: FRIEND_HOME_LNG
+        sync: false
+      - key: DEFAULT_RADIUS_KM
+        value: "1"
+      - key: FRONTEND_URL
+        sync: false          # your Vercel URL

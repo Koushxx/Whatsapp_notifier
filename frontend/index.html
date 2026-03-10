@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#075e54" />
+  <meta name="description" content="Automatically notify your friend via WhatsApp when you're near their home." />
+  <title>Auto Arrival Notifier</title>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Leaflet CSS (free, no API key) -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+  <!-- App CSS -->
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- ─── Header ─────────────────────────────────────── -->
+  <header class="header">
+    <div class="header__logo">🚗</div>
+    <h1 class="header__title">Arrival Notifier</h1>
+    <button id="btnSettings" class="header__icon" title="Settings">⚙️</button>
+  </header>
+
+  <!-- ─── Status Bar ─────────────────────────────────── -->
+  <section class="status-bar" id="statusBar">
+    <span class="status-dot" id="statusDot"></span>
+    <span class="status-text" id="statusText">Idle — press Start Trip</span>
+  </section>
+
+  <!-- ─── Location Picker Toolbar ────────────────────── -->
+  <section class="picker-toolbar" id="pickerToolbar">
+    <button id="btnSetMyHome" class="picker-btn" title="Click then tap map to set your home">
+      📍 Set My Home
+    </button>
+    <button id="btnSetFriend" class="picker-btn" title="Click then tap map to set friend's home">
+      🏠 Set Friend's Home
+    </button>
+    <button id="btnLocateMe" class="picker-btn" title="Centre map on your current GPS position">
+      📡 My Location
+    </button>
+  </section>
+
+  <!-- ─── Search Bar ────────────────────────────────── -->
+  <section class="search-bar">
+    <div class="search-wrapper">
+      <input type="text" id="searchInput" class="search-input" placeholder="🔍 Search a place… e.g. Koramangala, MG Road, Indiranagar" autocomplete="off" />
+      <button id="btnSearch" class="search-btn" title="Search">Search</button>
+    </div>
+    <ul id="searchResults" class="search-results hidden"></ul>
+  </section>
+
+  <!-- ─── Map Container (Leaflet) ────────────────────── -->
+  <div id="map" class="map"></div>
+
+  <!-- ─── Coordinate Display ─────────────────────────── -->
+  <section class="coord-bar" id="coordBar">
+    <div class="coord-item">
+      <span class="coord-label">🟦 My Home</span>
+      <span class="coord-value" id="myHomeCoords">Not set — tap "Set My Home"</span>
+    </div>
+    <div class="coord-item">
+      <span class="coord-label">🟥 Friend</span>
+      <span class="coord-value" id="friendCoords">Not set — tap "Set Friend's Home"</span>
+    </div>
+  </section>
+
+  <!-- ─── Info Panel ─────────────────────────────────── -->
+  <section class="info-panel" id="infoPanel">
+    <div class="info-item">
+      <span class="info-label">Distance</span>
+      <span class="info-value" id="distValue">—</span>
+    </div>
+    <div class="info-item">
+      <span class="info-label">Radius</span>
+      <span class="info-value" id="radiusValue">1 km</span>
+    </div>
+    <div class="info-item">
+      <span class="info-label">Message</span>
+      <span class="info-value" id="msgStatus">Not sent</span>
+    </div>
+  </section>
+
+  <!-- ─── Action Buttons ─────────────────────────────── -->
+  <section class="actions">
+    <button id="btnStart" class="btn btn--start">▶ Start Trip</button>
+    <button id="btnStop"  class="btn btn--stop hidden">■ Stop Trip</button>
+  </section>
+
+  <!-- ─── Settings Modal ─────────────────────────────── -->
+  <div class="modal-overlay hidden" id="settingsModal">
+    <div class="modal">
+      <h2 class="modal__title">⚙️ Settings</h2>
+
+      <div class="field-group">
+        <h3 class="field-group__title">My Home</h3>
+        <div class="field-row">
+          <label class="field">
+            <span>Latitude</span>
+            <input type="number" step="any" id="setMyLat" />
+          </label>
+          <label class="field">
+            <span>Longitude</span>
+            <input type="number" step="any" id="setMyLng" />
+          </label>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <h3 class="field-group__title">Friend's Home</h3>
+        <div class="field-row">
+          <label class="field">
+            <span>Latitude</span>
+            <input type="number" step="any" id="setFriendLat" />
+          </label>
+          <label class="field">
+            <span>Longitude</span>
+            <input type="number" step="any" id="setFriendLng" />
+          </label>
+        </div>
+      </div>
+
+      <label class="field">
+        <span>Friend's WhatsApp (E.164)</span>
+        <input type="text" id="setFriendNum" placeholder="whatsapp:+919876543210" autocomplete="off" />
+        <small>Leave empty to keep the current number. Number is stored securely and never shown in full.</small>
+      </label>
+      <label class="field">
+        <span>Geofence Radius (km)</span>
+        <input type="number" step="0.1" min="0.1" id="setRadius" />
+      </label>
+      <label class="field">
+        <span>Trip Start Message</span>
+        <input type="text" id="setTripStartMsg" placeholder="Hey! I just started my trip. On my way! 🚗" />
+        <small>Sent to your friend when you press Start Trip.</small>
+      </label>
+      <label class="field">
+        <span>Arrival Message</span>
+        <input type="text" id="setMessage" placeholder="Hey, I'm near your home! 🚗" />
+        <small>Sent when you enter the geofence near friend's home.</small>
+      </label>
+
+      <div class="modal__actions">
+        <button id="btnSaveSettings" class="btn btn--start">💾 Save</button>
+        <button id="btnCloseSettings" class="btn btn--stop">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── Toast ──────────────────────────────────────── -->
+  <div class="toast hidden" id="toast"></div>
+
+  <!-- ─── Scripts ────────────────────────────────────── -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
